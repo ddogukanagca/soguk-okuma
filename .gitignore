@@ -1,0 +1,4 @@
+# yalniz yerelde kalir: cevap defteri, tasarim notlari, yonetici e-postasi
+tasarim/
+.vercel/
+.env*

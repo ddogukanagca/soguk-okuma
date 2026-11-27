@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07080a">
+  <title>Soğuk Okuma</title>
+  <meta name="description" content="Soğuk Okuma: emniyet arşivinden bir dosya çek, belgeleri oku, yalanları yakala, katili bul.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Kalam:wght@300;400;700&display=swap">
+  <link rel="stylesheet" href="stil.css">
+  <link rel="stylesheet" href="stil-gorsel.css">
+  <link rel="stylesheet" href="stil-bolme.css">
+  <link rel="stylesheet" href="stil-giris.css">
+  <link rel="stylesheet" href="stil-cihaz.css">
+  <link rel="stylesheet" href="stil-degerlendirme.css">
+  <link rel="stylesheet" href="stil-ogretici-koc.css">
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="g-brass" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#f6dd9a"/><stop offset=".35" stop-color="#c89a45"/><stop offset=".7" stop-color="#7d5a1e"/><stop offset="1" stop-color="#d9b25e"/>
+      </linearGradient>
+      <linearGradient id="g-handle" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#140d0b"/><stop offset=".4" stop-color="#4d3628"/><stop offset="1" stop-color="#0f0a08"/>
+      </linearGradient>
+      <radialGradient id="g-glass" cx=".36" cy=".3" r=".8">
+        <stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".55" stop-color="#d6e4e8" stop-opacity=".03"/>
+        <stop offset=".9" stop-color="#0c1418" stop-opacity=".2"/><stop offset="1" stop-color="#0c1418" stop-opacity=".45"/>
+      </radialGradient>
+      <symbol id="loupe" viewBox="0 0 120 270">
+        <rect x="51" y="111" width="18" height="26" rx="3" fill="url(#g-brass)"/>
+        <rect x="49" y="135" width="22" height="128" rx="10" fill="url(#g-handle)"/>
+        <rect x="55" y="140" width="3" height="116" rx="1.5" fill="#fff" opacity=".1"/>
+        <circle cx="60" cy="60" r="49" fill="url(#g-glass)"/>
+        <circle cx="60" cy="60" r="54.5" fill="none" stroke="url(#g-brass)" stroke-width="11"/>
+        <circle cx="60" cy="60" r="49.4" fill="none" stroke="#3b2a10" stroke-opacity=".55" stroke-width="1.2"/>
+        <path d="M27 44 A 36 36 0 0 1 49 23" stroke="#fff" stroke-opacity=".6" stroke-width="3" stroke-linecap="round" fill="none"/>
+      </symbol>
+    </defs>
+  </svg>
+  <canvas id="sahne" aria-label="Emniyet arşivi: koridor, kapı ve dosya dolapları"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <div id="yukleme" class="loading">
+    <div class="load-in">
+      <p class="load-name">Soğuk Okuma</p>
+      <div class="load-track"><i id="yuk-bar"></i></div>
+      <p id="yuk-yazi" class="load-text">Yükleniyor</p>
+    </div>
+  </div>
+
+  <div class="hud">
+    <p class="hud-name">Soğuk Okuma</p>
+    <div class="baslik-kart" id="baslik-kart">
+      <p class="bk-ust">Asayiş Şube, Cinayet Büro</p>
+      <h1>Soğuk Okuma</h1>
+      <p class="bk-alt">Arşivde çözülmemiş bir dosya seni bekliyor. Kapıyı aç, dosyayı bul, kimin yalan söylediğini ortaya çıkar.</p>
+    </div>
+    <button type="button" id="ses" class="hud-btn sound" aria-pressed="true"><span>Ses açık</span></button>
+    <form id="giris-kutu" class="giris-kutu gizli" inert novalidate aria-label="Giriş ve kayıt">
+      <div class="gk-sekmeler" role="tablist" id="gk-sekmeler">
+        <button type="button" role="tab" id="gk-sek-giris" class="aktif" aria-selected="true" data-sekme="giris">Giriş Yap</button>
+        <button type="button" role="tab" id="gk-sek-kayit" aria-selected="false" data-sekme="kayit">Kayıt Ol</button>
+      </div>
+      <div class="gk-form" id="gk-form">
+        <label class="sr-only" for="gk-ad">Kullanıcı adı</label>
+        <input id="gk-ad" name="username" type="text" placeholder="Kullanıcı Adı" maxlength="24" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
+        <label class="sr-only" for="gk-sifre">Şifre</label>
+        <div class="gk-sifre-sar">
+          <input id="gk-sifre" name="password" type="password" placeholder="Şifre" maxlength="200" autocomplete="current-password">
+          <button type="button" id="gk-goster" aria-pressed="false" aria-label="Şifreyi göster">göster</button>
+        </div>
+        <p class="gk-not" id="gk-not" hidden></p>
+      </div>
+      <div class="gk-hesap" id="gk-hesap" hidden>
+        <p>Hoş geldin, <b id="gk-hesap-ad"></b></p>
+        <p class="gk-esit" id="gk-esit"></p>
+        <button type="button" class="gk-baglanti" id="gk-cikis">Çıkış yap</button>
+      </div>
+      <div class="gk-cakisma" id="gk-cakisma" hidden></div>
+      <p class="gk-mesaj" id="gk-mesaj" role="status" aria-live="polite"></p>
+      <button type="button" id="kapi-btn" class="enter gizli"><span>Kapıyı aç</span><small>Arşive gir</small></button>
+      <p class="gk-alt" id="gk-alt"><button type="button" class="gk-baglanti" id="gk-misafir">Misafir olarak devam et</button></p>
+    </form>
+    <button type="button" id="ogretici-btn" class="hud-btn ogretici-btn gizli" inert><b aria-hidden="true">?</b> Nasıl oynanır?</button>
+    <button type="button" id="atla" class="hud-btn skip" hidden>Girişi atla</button>
+    <p id="cekmece-ipucu" class="drawer-hint" hidden>Çekmeceden bir dosya seç</p>
+    <button type="button" id="cekmece-kapat" class="hud-btn drawer-close" hidden>Çekmeceyi kapat</button>
+    <div id="etiket" class="tag-tip" hidden></div>
+  </div>
+
+  <section id="dava" class="case" hidden aria-label="Dava dosyası"></section>
+
+  <div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-baslik">
+    <div class="modal-card" id="modal-ic"></div>
+  </div>
+
+  <button type="button" id="secim-btn" class="sel-pop" hidden>Deftere ekle</button>
+  <p class="sr-only" id="duyuru" aria-live="polite"></p>
+
+  <script src="sunucu-ayar.js"></script>
+  <script src="sunucu.js"></script>
+  <script src="sorgu.js"></script>
+  <script src="kariyer.js"></script>
+  <script src="bulmaca.js"></script>
+  <script src="davalar/canli-yayin.js"></script>
+  <script src="davalar/gaz-lambasi.js"></script>
+  <script src="davalar/duvardaki-yazi.js"></script>
+  <script src="davalar/uc-anlati.js"></script>
+  <script src="davalar/rituel.js"></script>
+  <script src="davalar/toros-ekspresi.js"></script>
+  <script src="davalar/kar-pansiyonu.js"></script>
+  <script src="davalar/saat-kulesi.js"></script>
+  <script src="davalar/galata.js"></script>
+  <script src="davalar/zehirli-cilt.js"></script>
+  <script src="davalar/mavi-zarf.js"></script>
+  <script src="davalar/yilbasi-bileti.js"></script>
+  <script src="davalar/alfabe.js"></script>
+  <script src="davalar/bes-tanik.js"></script>
+  <script src="davalar/gorunmez-adam.js"></script>
+  <script src="davalar/medyum.js"></script>
+  <script src="davalar/ikizler.js"></script>
+  <script src="davalar/tanigin-yalani.js"></script>
+  <script src="davalar/ayna-odasi.js"></script>
+  <script src="davalar/enkaz.js"></script>
+  <script src="davalar/sorgucuyu-okumak.js"></script>
+  <script src="davalar/bogaz-turu.js"></script>
+  <script src="davalar/yardimsever-tanik.js"></script>
+  <script src="davalar/pastirma-deposu.js"></script>
+  <script src="davalar/sifreli-mektuplar.js"></script>
+  <script src="davalar/vapur-yabanci.js"></script>
+  <script src="davalar/kiz-kacirma.js"></script>
+  <script src="davalar/kapali-oda.js"></script>
+  <script src="davalar/hafiza.js"></script>
+  <script src="davalar/karsi-pencere.js"></script>
+  <script src="davalar/yanlis-kolonya.js"></script>
+  <script src="davalar/yarim-satranc.js"></script>
+  <script src="davalar/islak-izler.js"></script>
+  <script src="davalar/sessiz-piyano.js"></script>
+  <script src="davalar/son-kurma.js"></script>
+  <script src="davalar/ana-01.js"></script>
+  <script src="davalar/ana-02.js"></script>
+  <script src="davalar/ana-03.js"></script>
+  <script src="davalar/ana-04.js"></script>
+  <script src="davalar/ana-05.js"></script>
+  <script src="davalar/ana-06.js"></script>
+  <script src="davalar/ana-07.js"></script>
+  <script src="davalar/ana-08.js"></script>
+  <script src="davalar/ana-09.js"></script>
+  <script src="davalar/ana-10.js"></script>
+  <script src="davalar/ana-11.js"></script>
+  <script src="davalar/ana-12.js"></script>
+  <script src="davalar/ana-13.js"></script>
+  <script src="davalar/ana-14.js"></script>
+  <script src="davalar/ana-15.js"></script>
+  <script src="arsiv-liste.js"></script>
+  <script src="ana-ozet.js"></script>
+  <script src="bulmaca-ek.js"></script>
+  <script src="gorsel-veri.js"></script>
+  <script src="gorsel.js"></script>
+  <script src="oyun.js"></script>
+  <script src="bolme.js"></script>
+  <script src="pano.js"></script>
+  <script src="ogretici-koc.js"></script>
+  <script src="ogretici.js"></script>
+  <script src="hesap.js"></script>
+  <script src="degerlendirme.js"></script>
+  <script src="cihaz.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+  <script src="giris.js"></script>
+</body>
+</html>

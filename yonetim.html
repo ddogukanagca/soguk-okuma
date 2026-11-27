@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Yönetim: oyuncular ve değerlendirmeler</title>
+<style>
+  :root { --bg: #f4f1e8; --kart: #fffdf7; --ink: #23201c; --soft: #6a6459; --line: #d9d2c0; --acc: #a3271f; --altin: #c89a45; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #17140f; --kart: #211d16; --ink: #ece6d6; --soft: #a39c8b; --line: #3a3427; --acc: #e0685d; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, "Segoe UI", sans-serif; }
+  main { max-width: 1000px; margin: 0 auto; padding: 20px 16px 60px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .soft { color: var(--soft); font-size: 13px; }
+  .kutu { background: var(--kart); border: 1px solid var(--line); padding: 16px; margin: 16px 0; }
+  label { display: block; font-size: 13px; margin: 8px 0 3px; }
+  input, select, button { font: inherit; color: inherit; }
+  input, select { width: 100%; padding: 8px 10px; background: var(--bg); border: 1px solid var(--line); }
+  button { padding: 8px 14px; cursor: pointer; background: var(--ink); color: var(--bg); border: 0; }
+  button.ikinci { background: transparent; color: var(--ink); border: 1px solid var(--ink); }
+  .hata { color: var(--acc); font-weight: 600; margin-top: 8px; min-height: 1.4em; }
+  .araclar { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+  .araclar > div { flex: 1 1 160px; }
+  .araclar button { flex: 0 0 auto; }
+  .tablo-kap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { cursor: pointer; white-space: nowrap; user-select: none; }
+  th[aria-sort="ascending"]::after { content: " \25B2"; } th[aria-sort="descending"]::after { content: " \25BC"; }
+  td.sayi, th.sayi { text-align: right; white-space: nowrap; }
+  .yildiz { color: var(--altin); letter-spacing: 1px; white-space: nowrap; }
+  .ozet { display: flex; gap: 20px; flex-wrap: wrap; margin: 8px 0; }
+  .ozet b { font-size: 22px; display: block; }
+  [hidden] { display: none !important; }
+  .yorumlar td { color: var(--soft); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Yönetim</h1>
+  <p class="soft">Yalnız oyun sahibi içindir. Veriyi yalnız yönetici hesabı görür; başkası giriş yapsa bile liste boş gelir.</p>
+
+  <section id="giris" class="kutu" hidden>
+    <form id="gform" autocomplete="on">
+      <label for="e">Yönetici e-postası</label><input id="e" type="email" autocomplete="username" required>
+      <label for="p">Şifre</label><input id="p" type="password" autocomplete="current-password" required>
+      <p style="margin:12px 0 0"><button type="submit">Giriş yap</button></p>
+      <p class="hata" id="ghata" role="alert"></p>
+    </form>
+  </section>
+
+  <section id="veri" hidden>
+    <p class="soft"><span id="kim"></span> <button class="ikinci" id="cikis" type="button">Çıkış</button> <button class="ikinci" id="yenile" type="button">Yenile</button></p>
+    <h2 style="font-size:17px">Oyuncular (<span id="oyAdet">0</span>)</h2>
+    <div class="kutu">
+      <div class="ozet" id="oyOzet"></div>
+      <div class="tablo-kap"><table id="oyTablo"><thead><tr><th data-s="ad">Kullanıcı</th><th data-s="kayit_tarihi">Kayıt</th><th data-s="son_giris">Son giriş</th><th class="sayi" data-s="dosya">Dosya</th><th class="sayi" data-s="yildiz">Yıldız</th><th data-s="guncelleme">Son kayıt</th></tr></thead><tbody></tbody></table></div>
+      <p class="soft" id="oyHata" hidden></p>
+    </div>
+
+    <h2 style="font-size:17px">Değerlendirmeler</h2>
+    <div class="kutu">
+      <div class="ozet" id="ozet"></div>
+      <div class="araclar">
+        <div><label for="fdava">Dava</label><select id="fdava"><option value="">Hepsi</option></select></div>
+        <div><label for="fyildiz">Yıldız</label><select id="fyildiz"><option value="">Hepsi</option><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></div>
+        <div><label for="farama">Yorumda ara</label><input id="farama" type="search"></div>
+        <label style="flex:0 0 auto;margin:0 0 8px"><input type="checkbox" id="fyorumlu" style="width:auto"> yalnız yorumlular</label>
+        <button id="csv" type="button">CSV indir</button>
+      </div>
+    </div>
+
+    <h2 style="font-size:17px">Dosya başına ortalama</h2>
+    <div class="tablo-kap"><table id="ozetTablo"><thead><tr><th data-s="dava">Dava</th><th class="sayi" data-s="n">Sayı</th><th class="sayi" data-s="ort">Ortalama</th></tr></thead><tbody></tbody></table></div>
+
+    <h2 style="font-size:17px;margin-top:24px">Tüm değerlendirmeler (<span id="adet">0</span>)</h2>
+    <div class="tablo-kap"><table id="liste"><thead><tr><th data-s="olusturma">Tarih</th><th data-s="dava_id">Dava</th><th class="sayi" data-s="yildiz">Yıldız</th><th data-s="yorum">Yorum</th><th data-s="ad">Kullanıcı</th></tr></thead><tbody></tbody></table></div>
+    <p class="soft" id="bos" hidden>Kayıt yok (ya da bu hesap yönetici değil).</p>
+  </section>
+  <p class="soft" id="ayarYok" hidden>Supabase ayarı yapılmamış. <code>sunucu-ayar.js</code> içinde <code>tur: 'supabase'</code>, <code>url</code> ve <code>anahtar</code> doldurulmalı.</p>
+</main>
+<script src="sunucu-ayar.js"></script>
+<script src="yonetim-adlar.js"></script>
+<script>
+(function () {
+  'use strict';
+  var A = window.SUNUCU_AYAR || {}, KOK = String(A.url || '').replace(/\/+$/, '');
+  var $ = function (s) { return document.querySelector(s); };
+  var oturum = null, oyuncular = [], oySirala = { s: 'kayit_tarihi', yon: -1 }, satirlar = [], sirala = { s: 'olusturma', yon: -1 }, ozetSirala = { s: 'dava', yon: 1 };
+  var OTURUM_ANAHTAR = 'yonetim-oturum';   // yalnız sessionStorage: sekme kapanınca biter
+
+  function ayarVar() { return A.tur === 'supabase' && /^https?:\/\/[^\/\s]+$/.test(KOK) && !/PROJE/.test(KOK) && String(A.anahtar || '').length >= 20 && !/ANON-KEY/.test(A.anahtar); }
+  function oku() { try { return JSON.parse(sessionStorage.getItem(OTURUM_ANAHTAR)); } catch (e) { return null; } }
+  function sakla(o) { try { if (o) sessionStorage.setItem(OTURUM_ANAHTAR, JSON.stringify(o)); else sessionStorage.removeItem(OTURUM_ANAHTAR); } catch (e) { /* yok say */ } }
+
+  function istek(yontem, yol, govde, jeton, ek) {
+    var bas = { apikey: A.anahtar, Accept: 'application/json' };
+    if (jeton) bas.Authorization = 'Bearer ' + jeton;
+    if (govde !== undefined) bas['Content-Type'] = 'application/json';
+    for (var k in (ek || {})) bas[k] = ek[k];
+    return fetch(KOK + yol, { method: yontem, headers: bas, body: govde !== undefined ? JSON.stringify(govde) : undefined, credentials: 'omit', cache: 'no-store' }).then(function (r) {
+      return r.text().then(function (t) {
+        var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) { /* düz metin */ }
+        if (!r.ok) { var e = new Error((j && (j.msg || j.message || j.error_description)) || ('HTTP ' + r.status)); e.http = r.status; throw e; }
+        return { govde: j, aralik: r.headers.get('content-range') };
+      });
+    });
+  }
+  function jeton() {
+    if (!oturum) return Promise.reject(new Error('Oturum yok'));
+    if (Date.now() < oturum.bitis - 60000) return Promise.resolve(oturum.token);
+    return istek('POST', '/auth/v1/token?grant_type=refresh_token', { refresh_token: oturum.yenileme }).then(function (r) { kaydet(r.govde); return oturum.token; });
+  }
+  function kaydet(g) {
+    if (!g || !g.access_token) throw new Error('Giriş yanıtı geçersiz.');
+    oturum = { token: g.access_token, yenileme: g.refresh_token, bitis: g.expires_at ? g.expires_at * 1000 : Date.now() + (g.expires_in || 3600) * 1000, eposta: (g.user && g.user.email) || oturum && oturum.eposta || '' };
+    sakla(oturum);
+  }
+
+  /* ---------- veri ---------- */
+  function hepsiniCek() {
+    var tum = [], sayfa = 1000;
+    function al(bas) {
+      return jeton().then(function (t) {
+        return istek('GET', '/rest/v1/degerlendirme?select=id,dava_id,yildiz,yorum,ad,olusturma&order=olusturma.desc', undefined, t, { Range: bas + '-' + (bas + sayfa - 1), 'Range-Unit': 'items' });
+      }).then(function (r) {
+        var l = r.govde || [];
+        tum = tum.concat(l);
+        return l.length === sayfa ? al(bas + sayfa) : tum;
+      });
+    }
+    return al(0);
+  }
+  function oyuncularCek() {
+    return jeton().then(function (t) { return istek('POST', '/rest/v1/rpc/yonetici_oyuncular', {}, t); }).then(function (r) {
+      oyuncular = r.govde || []; $('#oyHata').hidden = true; oyCiz();
+    }, function (e) {
+      oyuncular = []; oyCiz();
+      $('#oyHata').hidden = false;
+      $('#oyHata').textContent = e.http === 404 ? 'Oyuncu listesi için Supabase\'te sema.sql içindeki "yonetici_oyuncular" işlevini çalıştırmak gerekir.' : 'Oyuncular yüklenemedi: ' + e.message;
+    });
+  }
+  function gunMetin(s) { return s ? String(s).slice(0, 16).replace('T', ' ') : '-'; }
+  function oyCiz() {
+    var l = oyuncular.slice().sort(karsilastir(oySirala.s, oySirala.yon));
+    var tb = $('#oyTablo tbody'); tb.textContent = '';
+    l.forEach(function (o) {
+      var tr = document.createElement('tr');
+      hucre(tr, o.ad || ''); hucre(tr, gunMetin(o.kayit_tarihi)); hucre(tr, gunMetin(o.son_giris));
+      hucre(tr, String(o.dosya || 0), 'sayi'); hucre(tr, String(o.yildiz || 0), 'sayi'); hucre(tr, gunMetin(o.guncelleme));
+      tb.appendChild(tr);
+    });
+    $('#oyAdet').textContent = String(l.length);
+    var bugun = new Date().toISOString().slice(0, 10), hafta = Date.now() - 7 * 864e5;
+    var oy = $('#oyOzet'); oy.textContent = '';
+    [['Toplam oyuncu', l.length],
+     ['Bugün giren', l.filter(function (o) { return o.son_giris && String(o.son_giris).slice(0, 10) === bugun; }).length],
+     ['Son 7 gün', l.filter(function (o) { return o.son_giris && Date.parse(o.son_giris) >= hafta; }).length],
+     ['Oynamaya başlayan', l.filter(function (o) { return o.dosya > 0; }).length]].forEach(function (x) {
+      var d = document.createElement('div'), b = document.createElement('b'); b.textContent = String(x[1]); d.appendChild(b); d.appendChild(document.createTextNode(x[0])); oy.appendChild(d);
+    });
+    document.querySelectorAll('#oyTablo th').forEach(function (th) { th.setAttribute('aria-sort', th.dataset.s === oySirala.s ? (oySirala.yon > 0 ? 'ascending' : 'descending') : 'none'); });
+  }
+  function yukle() {
+    $('#kim').textContent = 'Giriş: ' + (oturum.eposta || '') + '.';
+    oyuncularCek();
+    return hepsiniCek().then(function (l) { satirlar = l; filtreDoldur(); ciz(); }, function (e) {
+      if (e.http === 401) { sakla(null); oturum = null; goster(); $('#ghata').textContent = 'Oturum bitti, yeniden gir.'; return; }
+      $('#bos').hidden = false; $('#bos').textContent = 'Yüklenemedi: ' + e.message;
+    });
+  }
+
+  /* ---------- görünüm ---------- */
+  function davaAdi(id) { return (window.DAVA_ADLARI && window.DAVA_ADLARI[id]) || id; }
+  function yildizMetin(n) { return '★'.repeat(n) + '☆'.repeat(5 - n); }
+  function filtreli() {
+    var d = $('#fdava').value, y = $('#fyildiz').value, q = $('#farama').value.trim().toLocaleLowerCase('tr'), yo = $('#fyorumlu').checked;
+    return satirlar.filter(function (s) {
+      return (!d || s.dava_id === d) && (!y || String(s.yildiz) === y) && (!yo || s.yorum) && (!q || String(s.yorum || '').toLocaleLowerCase('tr').indexOf(q) !== -1);
+    });
+  }
+  function filtreDoldur() {
+    var sec = $('#fdava'), onceki = sec.value, d = {};
+    satirlar.forEach(function (s) { d[s.dava_id] = 1; });
+    sec.length = 1;
+    Object.keys(d).sort(function (a, b) { return davaAdi(a).localeCompare(davaAdi(b), 'tr'); }).forEach(function (k) { var o = document.createElement('option'); o.value = k; o.textContent = davaAdi(k); sec.appendChild(o); });
+    sec.value = d[onceki] ? onceki : '';
+  }
+  function hucre(tr, metin, sinif) { var td = document.createElement('td'); td.textContent = metin; if (sinif) td.className = sinif; tr.appendChild(td); return td; }
+  function karsilastir(s, yon) {
+    return function (a, b) { var x = a[s], y = b[s]; if (x == null) x = ''; if (y == null) y = ''; return (x < y ? -1 : x > y ? 1 : 0) * yon; };
+  }
+  function ciz() {
+    var l = filtreli().slice().sort(karsilastir(sirala.s, sirala.yon));
+    var tb = $('#liste tbody'); tb.textContent = '';
+    l.forEach(function (s) {
+      var tr = document.createElement('tr');
+      hucre(tr, String(s.olusturma || '').slice(0, 16).replace('T', ' '));
+      hucre(tr, davaAdi(s.dava_id));
+      hucre(tr, yildizMetin(s.yildiz), 'sayi yildiz');
+      hucre(tr, s.yorum || '');
+      hucre(tr, s.ad || '');
+      tb.appendChild(tr);
+    });
+    $('#adet').textContent = String(l.length);
+    $('#bos').hidden = l.length > 0;
+    $('#bos').textContent = satirlar.length ? 'Filtreye uyan kayıt yok.' : 'Kayıt yok (ya da bu hesap yönetici değil).';
+    var toplam = l.reduce(function (t, s) { return t + s.yildiz; }, 0);
+    var oz = $('#ozet'); oz.textContent = '';
+    [['Değerlendirme', l.length], ['Ortalama', l.length ? (toplam / l.length).toFixed(2) : '-'], ['Yorumlu', l.filter(function (s) { return s.yorum; }).length]].forEach(function (x) {
+      var d = document.createElement('div'), b = document.createElement('b'); b.textContent = String(x[1]); d.appendChild(b); d.appendChild(document.createTextNode(x[0])); oz.appendChild(d);
+    });
+    var g = {};
+    l.forEach(function (s) { var e = g[s.dava_id] || (g[s.dava_id] = { dava: s.dava_id, n: 0, t: 0 }); e.n++; e.t += s.yildiz; });
+    var gl = Object.keys(g).map(function (k) { return { dava: k, n: g[k].n, ort: g[k].t / g[k].n }; }).sort(karsilastir(ozetSirala.s, ozetSirala.yon));
+    var ot = $('#ozetTablo tbody'); ot.textContent = '';
+    gl.forEach(function (e) { var tr = document.createElement('tr'); hucre(tr, davaAdi(e.dava)); hucre(tr, String(e.n), 'sayi'); hucre(tr, e.ort.toFixed(2) + '  ' + yildizMetin(Math.round(e.ort)), 'sayi'); ot.appendChild(tr); });
+    siralaIsaret();
+  }
+  function siralaIsaret() {
+    document.querySelectorAll('#liste th').forEach(function (th) { th.setAttribute('aria-sort', th.dataset.s === sirala.s ? (sirala.yon > 0 ? 'ascending' : 'descending') : 'none'); });
+    document.querySelectorAll('#ozetTablo th').forEach(function (th) { th.setAttribute('aria-sort', th.dataset.s === ozetSirala.s ? (ozetSirala.yon > 0 ? 'ascending' : 'descending') : 'none'); });
+  }
+
+  /* ---------- CSV ---------- */
+  function csvHucre(v) {
+    var s = v == null ? '' : String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;       // elektronik tabloda formül çalışmasın
+    return '"' + s.replace(/"/g, '""') + '"';
+  }
+  function csvIndir() {
+    var l = filtreli().slice().sort(karsilastir(sirala.s, sirala.yon));
+    var satir = [['tarih', 'dava', 'dava_kimligi', 'yildiz', 'yorum', 'kullanici']].concat(l.map(function (s) { return [s.olusturma, davaAdi(s.dava_id), s.dava_id, s.yildiz, s.yorum, s.ad]; }));
+    var metin = '﻿' + satir.map(function (r) { return r.map(csvHucre).join(','); }).join('\r\n');
+    var u = URL.createObjectURL(new Blob([metin], { type: 'text/csv;charset=utf-8' }));
+    var a = document.createElement('a'); a.href = u; a.download = 'degerlendirmeler-' + new Date().toISOString().slice(0, 10) + '.csv';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 2000);
+  }
+
+  /* ---------- giriş ---------- */
+  function goster() {
+    $('#giris').hidden = !!oturum; $('#veri').hidden = !oturum;
+    if (oturum) yukle();
+  }
+  $('#gform').addEventListener('submit', function (e) {
+    e.preventDefault();
+    $('#ghata').textContent = '';
+    istek('POST', '/auth/v1/token?grant_type=password', { email: $('#e').value.trim(), password: $('#p').value }).then(function (r) {
+      kaydet(r.govde); $('#p').value = ''; goster();
+    }, function (err) { $('#ghata').textContent = err.http === 400 ? 'E-posta ya da şifre yanlış.' : ('Giriş yapılamadı: ' + err.message); });
+  });
+  $('#cikis').addEventListener('click', function () {
+    var t = oturum && oturum.token;
+    if (t) istek('POST', '/auth/v1/logout?scope=local', {}, t).then(function () {}, function () {});
+    sakla(null); oturum = null; satirlar = []; goster();
+  });
+  $('#yenile').addEventListener('click', yukle);
+  ['#fdava', '#fyildiz', '#fyorumlu'].forEach(function (s) { $(s).addEventListener('change', ciz); });
+  $('#farama').addEventListener('input', ciz);
+  $('#csv').addEventListener('click', csvIndir);
+  $('#liste thead').addEventListener('click', function (e) {
+    var th = e.target.closest('th'); if (!th) return;
+    sirala = { s: th.dataset.s, yon: sirala.s === th.dataset.s ? -sirala.yon : (th.dataset.s === 'yildiz' || th.dataset.s === 'olusturma' ? -1 : 1) }; ciz();
+  });
+  $('#oyTablo thead').addEventListener('click', function (e) {
+    var th = e.target.closest('th'); if (!th) return;
+    oySirala = { s: th.dataset.s, yon: oySirala.s === th.dataset.s ? -oySirala.yon : (th.dataset.s === 'ad' ? 1 : -1) }; oyCiz();
+  });
+  $('#ozetTablo thead').addEventListener('click', function (e) {
+    var th = e.target.closest('th'); if (!th) return;
+    ozetSirala = { s: th.dataset.s, yon: ozetSirala.s === th.dataset.s ? -ozetSirala.yon : 1 }; ciz();
+  });
+
+  if (!ayarVar()) { $('#ayarYok').hidden = false; return; }
+  oturum = oku();
+  goster();
+})();
+</script>
+</body>
+</html>
